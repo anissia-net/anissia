@@ -63,9 +63,6 @@
 </template>
 
 <script setup lang="ts">
-// 2019-08-17: 2015년 소스를 vuejs 에 맞게 변경
-// 2020-12-25: 다크모드 추가 (2015 Version 유지)
-// 2022-10-03: Vue3 컴포넌트 스타일로 변경. (CSS 는 스킨 호환성을 위해 post-css 로 변경하지 않음)
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from "vue";
 import AnimeCaption from "../../domain/anime/AnimeCaption";
 import Anime from "../../domain/anime/Anime";
@@ -86,7 +83,6 @@ const captionList = shallowRef<AnimeCaption[]>([]);
 const colorMode = ref('light');
 const pureWeek = computed(() => anissia.isPureWeek(weekNow.value));
 
-// method
 function getAnimeList(week: number): void {
   weekNow.value = week;
   animeRemote.getScheduleAnimeList(week).then((list) => {
@@ -131,33 +127,16 @@ let unregisterMobileBack: (() => void) | undefined;
 watch(() => props.themeCode, code => repaint?.(code ?? ''));
 defineExpose({applyColorMode});
 
-// mounted
 onMounted(() => {
   applyColorMode(null);
   getAnimeList(new Date().getDay());
   if (!props.embedded) (window as any).colorMode = applyColorMode;
   window.addEventListener('keydown', evtKeyClosePopup, true);
   const theme = location.hash.length > 1 ? location.hash : 'ffffff5987b6fffffff2f2f2497ba79cb3c7ffffffffffff555555f8f8f82474cecb3434000000000000777777111111777777111111c3b443070707999999000000cccccc3a7da3';
-  // custom theme
   repaint = (colors: string) => {
     const c: string[] = colors.match(/[0-9a-f]{6}/ig) || [];
     if (c.filter((e: string) => /^[0-9a-f]{6}$/i.test(e)).length === 24) {
       themeError.value = false;
-      /**
-       * c[light/dark]  description
-       * c[0/12]    body background color
-       * c[1/13]    subject background color
-       * c[2/14]    subject front color
-       * c[3/15]    navigator background color
-       * c[4/16]    navigator front color
-       * c[5/17]    week background color
-       * c[6/18]    week front color
-       * c[7/19]    list background color
-       * c[8/20]    list front color
-       * c[9/21]    list:hover background color
-       * c[10/22]   list:hover front color
-       * c[11/23]   subject prefix front color
-       */
       userStyle.value!.innerHTML = `<style>
         #sc2015.light .main, #sc2015.light .popup .box { background: #${c[0]} }
         #sc2015.light .title, #sc2015.light .popup .box .subject { background: #${c[1]} }

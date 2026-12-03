@@ -1,4 +1,3 @@
-// Local Vite + Playwright integration fixture. Search requests and state changes stay inside this browser.
 import assert from 'node:assert/strict';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.TEST_BASE_URL || 'http://localhost:5173';

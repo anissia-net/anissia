@@ -270,7 +270,6 @@ class WikiImageRepository(private val jdbc: JdbcTemplate, private val events: Ap
         if (snapshot.documentKind != null || snapshot.documentNo != null) documentAvailable(snapshot.documentKind, snapshot.documentNo, lock = true)
         val job = lock(id) ?: return false
         if (job.status !in setOf(WikiImageStatus.APPROVING, WikiImageStatus.REPLACING)) return false
-        // Prepared publications may already have moved files before a failed database acknowledgement.
         val target = job.replacementFor?.let { lock(it) ?: missing() }
         if (target != null) {
             checkRevision(requireNotNull(job.baseRevision), target.revision)

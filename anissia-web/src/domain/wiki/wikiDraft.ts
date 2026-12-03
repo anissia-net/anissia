@@ -40,5 +40,5 @@ export function writeWikiDraft(key: string | undefined, draft: WikiDraft): boole
 
 export function removeWikiDraft(key?: string): void {
   if (!key) return;
-  try { sessionStorage.removeItem(key); } catch { /* Browser storage may be unavailable. */ }
+  try { sessionStorage.removeItem(key); } catch {  }
 }

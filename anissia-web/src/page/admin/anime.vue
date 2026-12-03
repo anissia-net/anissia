@@ -258,7 +258,6 @@ function deletionDate(value: string) {
 clear(new Locate());
 load();
 
-// Restore the submitted search when this cached history entry is shown again.
 onActivated(() => { query.value = listQuery; });
 onDeactivated(clearAutocorrect);
 

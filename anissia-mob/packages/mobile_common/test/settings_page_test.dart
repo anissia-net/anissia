@@ -20,9 +20,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('어떤 편성표가 편한가요?'), findsOneWidget);
+    expect(find.text('테마 선택'), findsOneWidget);
     await tester.tap(find.text('리스트'));
-    await tester.tap(find.text('색상 선택하기'));
+    await tester.tap(find.text('선택'));
     await tester.pumpAndSettle();
     expect(applied, isNull);
     await tester.scrollUntilVisible(find.widgetWithText(ActionChip, '민트'), 160);

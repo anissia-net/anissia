@@ -1,5 +1,3 @@
-/** Animate the actual block positions after Nabi folds unchanged diff sections.
- * The capture phase records the old layout; the microtask sees Nabi's final layout. */
 export function installNoteMotion(owner: Document = document) {
   const view = owner.defaultView!;
   const animations = new Map<HTMLElement, Animation>();

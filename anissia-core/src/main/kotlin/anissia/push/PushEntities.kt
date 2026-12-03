@@ -18,7 +18,6 @@ import org.hibernate.annotations.OnDelete
 import org.hibernate.annotations.OnDeleteAction
 import java.time.OffsetDateTime
 
-/** 스키마는 JPA 개발환경과 운영 SQL 마이그레이션이 동일하다. 큐의 조건부 갱신은 JDBC로 수행한다. */
 @Entity
 @Table(
     name = "push_subscription",

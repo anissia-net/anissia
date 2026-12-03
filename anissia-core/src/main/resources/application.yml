@@ -46,6 +46,10 @@ anissia:
     vapid-public-key: ${ANISSIA_PUSH_VAPID_PUBLIC_KEY:}
     vapid-private-key: ${ANISSIA_PUSH_VAPID_PRIVATE_KEY:}
     vapid-subject: ${ANISSIA_PUSH_VAPID_SUBJECT:}
+    native:
+      enabled: ${ANISSIA_NATIVE_PUSH_ENABLED:false}
+      project-id: ${ANISSIA_NATIVE_PUSH_PROJECT_ID:}
+      service-account-file: ${ANISSIA_NATIVE_PUSH_SERVICE_ACCOUNT_FILE:}
   concurrency:
     fan-out-limit: 16
   search:

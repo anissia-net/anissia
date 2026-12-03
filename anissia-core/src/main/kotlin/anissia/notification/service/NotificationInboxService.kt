@@ -21,8 +21,6 @@ class NotificationInboxService(private val jdbc: JdbcTemplate) {
             Long::class.java, actor.an,
         ) ?: 0L
         val items = jdbc.query(
-            // CURRENT_TIMESTAMP로 저장한 DB 시각을 DB 세션 시간대로 해석한다.
-            // JDBC/JVM 기본 시간대와 브라우저 시간대가 달라도 같은 절대 시각을 전달한다.
             """SELECT n.id, e.anime_no, e.subject, e.episode, e.translator_name,
                 UNIX_TIMESTAMP(n.created_at) * 1000 AS created_at_ms,
                 UNIX_TIMESTAMP(n.read_at) * 1000 AS read_at_ms
@@ -45,7 +43,6 @@ class NotificationInboxService(private val jdbc: JdbcTemplate) {
     fun markRead(id: Long, actor: Actor): ApiResponse<Unit> {
         actor.validateLogin()
         badRequestUnless(id > 0) { "id 는 0보다 커야 합니다." }
-        // 다른 계정의 ID 여부를 드러내지 않으며, 다시 읽어도 최초 읽은 시각을 유지한다.
         jdbc.update(
             "UPDATE notification_inbox SET read_at = CURRENT_TIMESTAMP(6) WHERE id = ? AND an = ? AND read_at IS NULL",
             id, actor.an,

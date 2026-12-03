@@ -3,7 +3,6 @@ import type {Router} from 'vue-router';
 
 const SELECTOR = '.as-box, .as-card, .as-table, .as-post, .as-header-bar, .as-menu-panel, .as-glass';
 
-/** 마우스가 올라간 상자의 테두리 빛이 커서를 따라가도록 `--edge-mx`·`--edge-my` 를 넣는다. */
 function followPointer() {
   let target: Element | null = null;
   let x = 0;
@@ -27,34 +26,24 @@ function followPointer() {
   }, {passive: true});
 }
 
-/** 이 각도(°)만큼 기울이면 빛이 끝까지 간다. */
 const TILT_RANGE = 12;
-/** 앞뒤 기준 각도는 고정하지 않고 들고 있는 자세를 이 시간 상수(ms)로 천천히 따라간다 — 눕혀 들어도 빛이 끝에 붙지 않는다. */
 const HOLD_MS = 4000;
-/** 이보다 작은 변화(°)는 잡음·손떨림으로 보고 버린다. */
 const DEAD_ZONE = .25 / TILT_RANGE;
-/** 이만큼(°) 움직이지 않고 IDLE_MS 가 지나면 쉰다 — 빛은 멈추고 센서는 느리게 보다가 MOVE 이상 움직이면 바로 깨어난다. */
 const MOVE = 1.5;
 const IDLE_MS = 3000;
-/** 쉼이 이만큼 이어지면(책상 위 등) 센서를 끄고 PROBE_MS 마다 한 번만 읽는다. */
 const DEEP_MS = 20000;
 const PROBE_MS = 600;
-/** 페이지에 들어오면(첫 로드·이동·탭 복귀) 이 동안은 쉬지 않는다. */
 const GRACE_MS = 10000;
-/** 충전 중이 아니고 이 이하면 자이로를 끈다(배터리 API 가 있는 브라우저만). */
 const LOW_BATTERY = .2;
-/** GravitySensor 주기 — 움직일 때 / 쉴 때. */
 const FAST_HZ = 30;
 const SLOW_HZ = 10;
 const FRAME_MS = 1000 / 60;
-/** 빛이 기울기를 따라가는 시간 상수(ms). */
 const FOLLOW_MS = 40;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const step = (v: number) => Math.round(v * 2) / 2;
 const deg = (rad: number) => rad * 180 / Math.PI;
 
-/** 기울기(beta·gamma, deviceorientation 과 같은 기준)를 읽어 주는 센서. slow 면 낮은 주기로. */
 interface TiltSource {
   start(fn: (beta: number, gamma: number) => void, slow?: boolean): void;
   stop(): void;
@@ -78,10 +67,6 @@ function orientationSource(): TiltSource {
   };
 }
 
-/**
- * 안드로이드 크롬 — deviceorientation 은 60Hz 고정이라 GravitySensor 로 주기를 고른다(움직일 때 FAST_HZ, 쉴 때 SLOW_HZ).
- * 중력 벡터(기기 좌표)에서 beta·gamma 를 구한다. 실패하면 deviceorientation 으로.
- */
 function gravitySource(fallback: TiltSource): TiltSource {
   const Gravity = (window as any).GravitySensor;
   if (!Gravity) return fallback;
@@ -97,7 +82,6 @@ function gravitySource(fallback: TiltSource): TiltSource {
     sensor.addEventListener('reading', () => {
       const {x, y, z} = sensor;
       if (x == null || !fn || current != sensor) return;
-      // 중력 = (−cosβ·sinγ, sinβ, cosβ·cosγ), γ ∈ [−90°, 90°]
       const s = z < 0 ? -1 : 1;
       fn(deg(Math.atan2(y, s * Math.hypot(x, z))), deg(Math.atan2(-x * s, z * s)));
     });
@@ -141,23 +125,14 @@ function gravitySource(fallback: TiltSource): TiltSource {
   };
 }
 
-/** 페이지 이동 때 부른다 — followMotion 이 켜져 있을 때만 값이 생긴다. */
 let enterPage = () => {};
 
-/** iOS 에서 자이로 권한을 아직 받지 못했을 때 true — 헤더에 허용 버튼을 띄운다. */
 export const gyroAsk = ref(false);
 let askGyro = () => {};
-/** 헤더 허용 버튼에서 부른다(권한은 탭 안에서만 물을 수 있다). */
 export function allowGyro() {
   askGyro();
 }
 
-/**
- * 마우스가 없는 기기 — 빛은 상자마다 가운데에서 번지고, 기기를 조금만 기울여도(자이로) 빛과 반사각이 크게 움직인다.
- * 위치·각도(`--edge-mx/--edge-my`(%)·`--edge-deg`)는 화면 근처 상자에만 넣는다 — html 에 쓰면 바뀔 때마다 문서 전체 스타일을 다시 계산한다.
- * 상태: run(센서 빠르게) → 가만히 IDLE_MS → still(빛 멈춤, 센서 느리게, 움직이면 즉시 run) → DEEP_MS → deep(센서 끔, PROBE_MS 마다 확인).
- * 탭이 숨거나 화면에 상자가 없으면 off, 동작 줄이기·배터리 부족이면 자이로 끔.
- */
 function followMotion() {
   const root = document.documentElement;
   root.classList.add('as-edge-scroll');
@@ -217,7 +192,6 @@ function followMotion() {
     if (curX != tiltX || curY != tiltY) request();
   }
 
-  /** 화면 기준 기울기(°) — [좌우, 앞뒤]. */
   const toScreen = (beta: number, gamma: number): [number, number] => {
     const angle = screen.orientation?.angle ?? 0;
     return [
@@ -272,7 +246,6 @@ function followMotion() {
   function probe() {
     probeTimer = setTimeout(() => {
       source.start(onProbe, true);
-      // 값이 안 오면(권한 전 등) 끄고 다음 차례로.
       probeTimer = setTimeout(() => {
         source.stop();
         probe();
@@ -325,8 +298,6 @@ function followMotion() {
   enterPage = grace;
 
   if (useGyro) {
-    // iOS 는 권한 전에는 이벤트가 오지 않고, 권한은 탭 안에서만 물을 수 있다. 먼저 묻지 않고 헤더 버튼(allowGyro)으로만 묻는다.
-    // 탭 밖의 requestPermission 은 이번 세션에 이미 답했으면 그 답을, 아니면 오류를 준다 — 오류일 때만 버튼을 띄운다.
     if (typeof Orientation?.requestPermission === 'function') {
       const answer = (state: string) => {
         gyroAsk.value = false;
@@ -357,7 +328,6 @@ function followMotion() {
     }).catch(() => {});
   }
 
-  // 위아래 1/4 화면 앞서 잡아, 스크롤로 들어오는 상자가 옛 값으로 그려지지 않게 한다.
   const io = new IntersectionObserver(entries => {
     for (const entry of entries) {
       const el = entry.target as HTMLElement;
@@ -372,7 +342,6 @@ function followMotion() {
     request();
   }, {rootMargin: '25% 0px'});
 
-  // 새 상자는 처음 그려질 때부터 지금 값을 갖는다.
   const adopt = (el: HTMLElement) => {
     if (observed.has(el)) return;
     observed.add(el);

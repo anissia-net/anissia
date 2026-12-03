@@ -39,6 +39,14 @@ public final class MobilePlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLi
                 return
             }
             UIApplication.shared.open(browserURL(url), options: [:]) { result($0) }
+        case "canOpenSchedule":
+            guard Bundle.main.bundleIdentifier != Self.scheduleBundleID,
+                  let url = scheduleURL(rawURL), !isBrowserFallback(url),
+                  let appURL = scheduleAppURL(url) else {
+                result(false)
+                return
+            }
+            result(UIApplication.shared.canOpenURL(appURL))
         case "openSchedule":
             openSchedule(rawURL, result: result)
         case "openExternal":
@@ -56,7 +64,8 @@ public final class MobilePlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLi
 
     private func openSchedule(_ rawURL: String?, result: @escaping FlutterResult) {
         guard Bundle.main.bundleIdentifier != Self.scheduleBundleID,
-              let url = scheduleURL(rawURL), !isBrowserFallback(url) else {
+              let url = scheduleURL(rawURL), !isBrowserFallback(url),
+              let fallback = scheduleAppURL(url) else {
             result(false)
             return
         }
@@ -65,16 +74,16 @@ public final class MobilePlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLi
                 result(true)
                 return
             }
-            var components = URLComponents()
-            components.scheme = "anissia-schedule"
-            components.host = "open"
-            components.queryItems = [URLQueryItem(name: "url", value: url.absoluteString)]
-            guard let fallback = components.url else {
-                result(false)
-                return
-            }
             UIApplication.shared.open(fallback, options: [:]) { result($0) }
         }
+    }
+
+    private func scheduleAppURL(_ url: URL) -> URL? {
+        var components = URLComponents()
+        components.scheme = "anissia-schedule"
+        components.host = "open"
+        components.queryItems = [URLQueryItem(name: "url", value: url.absoluteString)]
+        return components.url
     }
 
     public func application(

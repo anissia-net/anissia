@@ -21,7 +21,6 @@ function replace(nodes: readonly NabiNode[], path: readonly number[], values: re
   return copy;
 }
 
-/** Keep template references and node keys intact, and let Nabi record one undoable command. */
 export const moveWikiTemplate: Command = (doc, _selection, args, env) => {
   const source = findPath(doc, String(args.sourceKey)), target = findPath(doc, String(args.targetKey));
   if (!source || !target || source.every((value, i) => target[i] === value)) return null;
@@ -36,8 +35,6 @@ export const moveWikiTemplate: Command = (doc, _selection, args, env) => {
   const removed = replace(doc, source, parent?.ch.length === 1 ? [{w: 'p', ch: []}] : []) as ElementNode[];
   const shiftedTarget = findPath(removed, String(args.targetKey));
   if (!shiftedTarget) return null;
-  // The destination may wrap the source (moving out of a quote/table/float).
-  // Read it after removal so the old template is not reinserted inside that wrapper.
   const remainingTarget = at(removed, shiftedTarget)!;
   const result = replace(removed, shiftedTarget, after ? [remainingTarget, block] : [block, remainingTarget]) as ElementNode[];
   const path = [...shiftedTarget];
@@ -68,8 +65,6 @@ export function mountWikiTemplateMove(host: AttachHost) {
     if (handle.hidden || !template) return;
     const rect = template.getBoundingClientRect(), bounds = root.getBoundingClientRect();
     handle.hidden = rect.top < Math.max(0, bounds.top) || rect.top >= Math.min(view.innerHeight, bounds.bottom);
-    // Use the template's caption row; an enclosing table/quote already has its
-    // own handle above the block, and overlapping it would drag the parent.
     handle.style.left = `${Math.max(bounds.left, Math.min(rect.left + 6, bounds.right - 44))}px`;
     handle.style.top = `${Math.max(0, rect.top + 4)}px`;
   };

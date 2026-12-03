@@ -1,11 +1,9 @@
-// Run against Vite: PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tests/nabi.browser.mjs
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({headless: true, ...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {})});
 const page = await browser.newPage({viewport: {width: 1280, height: 1000}});
 const errors = [], requests = [];
-// The app's HTML plugin replaces every entry script; serve this isolated fixture unchanged.
 await page.route('**/tests/nabi.fixture.html', route => route.fulfill({path: fileURLToPath(new URL('./nabi.fixture.html', import.meta.url)), contentType: 'text/html'}));
 page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
 await page.route('**/link/title?**', async route => {
@@ -38,7 +36,6 @@ try {
     await page.waitForTimeout(190);
     const hover = await arrow.evaluate(el => getComputedStyle(el).backgroundColor);
     assert.notEqual(hover, plain);
-    // Evaluate synchronously to sample animation frames before they finish.
     const animation = await button.evaluate(async el => {
       el.click(); await Promise.resolve();
       return {pressed: el.getAttribute('aria-pressed'), animations: document.querySelector('#diff').getAnimations({subtree: true}).filter(a => a.effect?.getTiming().duration === 240).length};
@@ -73,7 +70,6 @@ try {
   assert.equal(await page.evaluate(() => window.fixture.nabi.getJson()[1].ch[0].w), 'exTemplateInclude');
   console.log('PASS keyboard + pointer template movement and undo');
 
-  // Moving from a table cell to beside the containing table must not leave a second reference.
   await page.evaluate(() => window.fixture.nabi.setJson([
     {w: 'p', ch: [{w: 'table', ch: [{w: 'tr', ch: [{w: 'td', ch: [{w: 'p', ch: [{w: 'exTemplateInclude', a: {exTemplateNo: '17'}, ch: []}]}]}]}]}]},
     {w: 'p', ch: ['표 밖 목적지']},

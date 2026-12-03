@@ -77,7 +77,6 @@ test('theme changes remain observable after page-style subscriptions are recreat
     assert.deepEqual(returningPage, ['dark', 'light']);
     assert.equal(values.get('theme'), 'light');
 
-    // Reapplying the stored mode must repair classes even if its value is unchanged.
     classes.delete('light');
     classes.add('dark');
     theme.apply();

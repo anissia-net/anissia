@@ -6,7 +6,6 @@ import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
 
-/** 푸시 서비스로만 요청한다. 사용자 URL로 일반 HTTP 클라이언트를 만들지 않는다. */
 object PushValidation {
     fun endpoint(value: String): URI {
         val uri = runCatching { URI(value) }.getOrNull()

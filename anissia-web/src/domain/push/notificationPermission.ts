@@ -1,12 +1,9 @@
 let pendingPermission: Promise<NotificationPermission> | null = null;
 
-// A quiet or unanswered browser prompt may remain pending indefinitely. Keep
-// one native request across retries; timing out only abandons this caller's wait.
 export function requestPushPermission(): Promise<NotificationPermission> {
   if (Notification.permission !== 'default') return Promise.resolve(Notification.permission);
 
   if (!pendingPermission) {
-    // Called synchronously by the click handler to retain the user's gesture.
     const request = Notification.requestPermission();
     pendingPermission = request;
     const completed = () => { if (pendingPermission === request) pendingPermission = null; };

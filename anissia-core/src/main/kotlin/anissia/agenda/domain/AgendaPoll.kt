@@ -50,18 +50,3 @@ class AgendaPoll(
     val vote: Int get() = voteUp + voteDown
 }
 
-/*
-CREATE TABLE `agenda_poll` (
-  `poll_no` bigint(20) NOT NULL AUTO_INCREMENT,
-  `agenda_no` bigint(20) NOT NULL,
-  `vote_up` int(11) NOT NULL,
-  `vote_down` int(11) NOT NULL,
-  `name` varchar(255) NOT NULL,
-  `an` bigint(20) NOT NULL,
-  `comment` varchar(255) DEFAULT NULL,
-  `reg_dt` datetime NOT NULL,
-  PRIMARY KEY (`poll_no`),
-  KEY `agenda_poll_idx1` (`agenda_no`,`poll_no`),
-  CONSTRAINT `agenda_poll_fk1` FOREIGN KEY (`agenda_no`) REFERENCES `agenda` (`agenda_no`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
- */

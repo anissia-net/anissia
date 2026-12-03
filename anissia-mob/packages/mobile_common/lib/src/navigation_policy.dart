@@ -64,6 +64,7 @@ class NavigationPolicy {
           ? Destination.internal
           : Destination.browser;
     }
+    if (path == '/schedule') return Destination.internal;
     if (schedulePaths.contains(path)) return Destination.schedule;
     if (path.startsWith('/schedule/')) return Destination.browser;
     return Destination.internal;

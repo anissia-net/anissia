@@ -11,10 +11,6 @@
           </div>
           <div v-else>
             <h1 v-if="node.root" class="as-page-title mb-4">{{node.topic}}</h1>
-            <!--
-              작성자 줄과 본문은 **두 장**이다 — 한 장 안에서 선으로 가르면 둘이 한 덩이로 붙어
-              보인다. 사이의 빈 자리가 가르는 일을 대신하고, 여백은 두 장이 같은 값을 두른다.
-            -->
             <div class="as-post as-post-head flex items-center gap-3 text-sm">
               <span class="w-7 h-7 shrink-0 rounded-full grid place-items-center bg-brand-soft text-brand text-xs">
                 <as-icon name="user"/>

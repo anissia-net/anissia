@@ -1,4 +1,3 @@
-/* base 층 — 쓰는 곳의 tailwind 유틸·페이지 규칙이 이긴다. 폭 1.25em 은 예전 아이콘 폰트의 고정폭과 같다. */
 @layer base {
   .as-icon {
     display: inline-flex;

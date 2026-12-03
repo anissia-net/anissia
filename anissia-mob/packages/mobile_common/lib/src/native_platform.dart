@@ -21,6 +21,12 @@ class NativePlatform {
       }) ??
       false;
 
+  Future<bool> canOpenSchedule(Uri uri) async =>
+      await channel.invokeMethod<bool>('canOpenSchedule', {
+        'url': uri.toString(),
+      }) ??
+      false;
+
   Future<bool> openSchedule(Uri uri) async =>
       await channel.invokeMethod<bool>('openSchedule', {
         'url': uri.toString(),
@@ -34,6 +40,16 @@ class NativePlatform {
       false;
 
   Future<void> exitApp() => channel.invokeMethod<void>('exitApp');
+
+  Future<Map<String, dynamic>> notifications(
+    Map<String, dynamic> request,
+  ) async {
+    final response = await channel.invokeMapMethod<String, dynamic>(
+      'notifications',
+      request,
+    );
+    return response ?? <String, dynamic>{};
+  }
 
   void dispose() => channel.setMethodCallHandler(null);
 }

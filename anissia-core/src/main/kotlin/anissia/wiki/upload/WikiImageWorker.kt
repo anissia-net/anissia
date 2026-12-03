@@ -82,7 +82,6 @@ class WikiImageWorker(
             log.warn("wiki image {} failed: {}", job.id, reason, e)
             runCatching { repository.fail(job.id, token, reason) }.onFailure { log.error("failed to record wiki image failure: {}", job.id, it) }
         } finally {
-            // A commit may have succeeded even if the connection failed while acknowledging it.
             runCatching {
                 val current = repository.find(job.id)
                 if (current == null || current.status == WikiImageStatus.FAILED) storage.removeUnpublished(job.id)

@@ -1,73 +1,24 @@
 # Anissia Core
-애니시아 코어 프로젝트
-- 주소 : [anissia.net](https://anissia.net)
 
-## 개발환경
-- JDK 23 / Kotlin
-- [Elastic Search](https://www.elastic.co)
-  ```
-  # 도커 설치 예제 (8 버전)
-  # 엘라스틱서치는 버전 호환성이 좋지 않아 메이저 버전 유의
-  
-  # x86_64
-  docker run -d --name elasticsearch -p 9200:9200 \
-  -e 'xpack.security.enabled=false' -e 'discovery.type=single-node' \
-  -v 로컬볼륨:/usr/share/elasticsearch/data \
-  docker.elastic.co/elasticsearch/elasticsearch:8.17.4
-  
-  # arm (mac)
-  docker run -d --name elasticsearch -p 9200:9200 \
-  -e 'CLI_JAVA_OPTS=-XX:UseSVE=0' -e 'ES_JAVA_OPTS=-XX:UseSVE=0' \
-  -e 'xpack.security.enabled=false' -e 'discovery.type=single-node' \
-  -v 로컬볼륨:/usr/share/elasticsearch/data \
-  docker.elastic.co/elasticsearch/elasticsearch:8.17.4-arm64
-  ```
-- [Maria DB](https://mariadb.org)
-  ```
-  # 도커 설치 예제
-  
-  # 마리아 DB
-  docker run -d --name mariadb -p 3306:3306 \
-  -e MYSQL_ROOT_PASSWORD=root \
-  -v 유저볼륨설정:/etc/mysql/conf.d \
-  -v 유저볼륨데이터:/var/lib/mysql:Z \
-  mariadb
-  
-  # 접속
-  docker exec -it mariadb /bin/mariadb -u root -proot
-  
-  # DB 생성
-  CREATE DATABASE anissia;
-  CREATE USER 'anissia'@'%' IDENTIFIED BY 'anissia';
-  GRANT ALL PRIVILEGES ON * . * TO 'anissia'@'%';
-  FLUSH PRIVILEGES;
-  ```
-- [DAT 인증서 관리 서비스](https://dat.saro.me/svc/docker-saro-lab-dat-cms)
-  - 메뉴얼: https://dat.saro.me/svc/docker-saro-lab-dat-cms
-  - 릴리즈 파일: https://github.com/saro-lab/dat/releases
+JDK 25 · Kotlin · MariaDB · Elasticsearch(`analysis-nori`) · [DAT](https://dat.saro.me/svc/docker-saro-lab-dat-cms)
 
 ## 실행
-각 IDE에서 실행하거나 직접 gradle wrapper를 이용하여 실행
-```
-# 프로파일별 실행
-gradlew bootRun -Dspring.profiles.active=local
-gradlew bootRun -Dspring.profiles.active=dev
-gradlew bootRun -Dspring.profiles.active=prod
 
-# 빌드 / 실행
-gradlew build
-java -jar anissia-core-1.0.jar --spring.profiles.active=prod
+```sh
+./gradlew bootRun --args='--spring.profiles.active=local'
+./gradlew build
+java -jar build/libs/anissia-core-1.0.jar --spring.profiles.active=prod
 ```
 
-### 로컬 기본 데이터 생성
-- http://localhost:8080/install (예정)
+프로필은 `local`, `dev`, `prod`를 지원한다. 로컬 API는 8001번 포트를 사용한다. DB 설정은 `application-local.yml`과 `../.local/anissia.properties`를 참고한다.
 
-## 애니메이션 검색
+MariaDB 예시
 
-Elasticsearch의 `analysis-nori` 플러그인이 필요합니다. 제목의 저장과 검색에 Nori를 사용하며 기존 부분 검색도 지원합니다. 기존 인덱스는 백엔드 배포 전에 삭제 없이 매핑 추가와 재색인을 진행합니다.
+```sh
+docker run -d --name mariadb -p 3306:3306 \
+  -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=anissia_rocks \
+  -e MARIADB_USER=anissia -e MARIADB_PASSWORD=anissia \
+  -v mariadb-data:/var/lib/mysql mariadb
+```
 
-## 참고 
-* [애니시아 문서](https://github.com/anissia-net/anissia/tree/master/docs)
-* [애니편성표 API](https://github.com/anissia-net/anissia/tree/master/docs/anime_schdule.md)
-* [애니시아 CORE 프로젝트](https://github.com/anissia-net/anissia/tree/master/anissia-core)
-* [애니시아 WEB 프로젝트](https://github.com/anissia-net/anissia/tree/master/anissia-web)
+Elasticsearch는 운영과 같은 메이저 버전에 `bin/elasticsearch-plugin install analysis-nori`를 적용한다. 기존 인덱스는 배포 전 매핑을 추가하고 재색인한다.

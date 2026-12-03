@@ -1,4 +1,3 @@
-// Run against a local Vite server with the same Playwright environment as navigation.browser.mjs.
 import assert from 'node:assert/strict';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -65,7 +64,6 @@ try {
   assert.equal(await board.page.evaluate(init => document.body.dispatchEvent(new KeyboardEvent('keydown', init)), keydown), true);
   assert.deepEqual(board.writes, []);
   await board.page.getByRole('button', {name: '게시글 수정'}).click();
-  // The new reply is already open alongside the topic editor. Give both pending content.
   const reply = board.page.locator('.as-post-editor').last().locator('.nabi-content[contenteditable="true"]').first();
   await reply.click();
   await board.page.keyboard.type('Pending reply');

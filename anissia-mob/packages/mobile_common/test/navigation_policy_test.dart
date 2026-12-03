@@ -42,9 +42,9 @@ void main() {
 
   test('anissia hands supported schedules to the other app', () {
     for (final path in [
-      '/schedule',
-      '/schedule/',
       '/schedule/2026',
+      '/schedule/2026/',
+      '/schedule/2015',
       '/schedule/2015/',
     ]) {
       expect(
@@ -58,6 +58,9 @@ void main() {
     );
     for (final path in [
       '/',
+      '/schedule',
+      '/schedule/',
+      '/schedule?preview=1#customize',
       '/anime/1',
       '/wiki/images',
       '/admin/schedule',

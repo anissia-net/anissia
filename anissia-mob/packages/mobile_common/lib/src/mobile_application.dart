@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -13,16 +14,47 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import 'bridge_script.dart';
 import 'native_platform.dart';
 import 'navigation_policy.dart';
+import 'schedule_link.dart';
 import 'schedule_settings.dart';
 import 'settings_page.dart';
 
-class MobileApplication extends StatelessWidget {
+class MobileApplication extends StatefulWidget {
   const MobileApplication({super.key, required this.app});
   final MobileAppKind app;
 
   @override
+  State<MobileApplication> createState() => _MobileApplicationState();
+}
+
+class _MobileApplicationState extends State<MobileApplication>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => setState(() {});
+
+  String get _title {
+    final korean =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ko';
+    return switch (widget.app) {
+      MobileAppKind.anissia => korean ? '애니시아' : 'anissia',
+      MobileAppKind.schedule => korean ? '애니편성표' : 'schedule',
+    };
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
-    title: app == MobileAppKind.schedule ? '애니편성표' : '애니시아',
+    title: _title,
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff905574)),
@@ -35,7 +67,7 @@ class MobileApplication extends StatelessWidget {
       ),
       useMaterial3: true,
     ),
-    home: _MobileHome(app: app),
+    home: _MobileHome(app: widget.app),
   );
 }
 
@@ -66,6 +98,7 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
   bool _handlingBack = false;
   bool _openingExternal = false;
   int _progress = 0;
+  String? _notificationNonce;
 
   bool get _schedule => widget.app == MobileAppKind.schedule;
   ScheduleSettings get _currentSettings =>
@@ -141,7 +174,15 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
   }
 
   Future<void> _createController() async {
-    final controller = WebViewController();
+    final PlatformWebViewControllerCreationParams creationParams =
+        WebViewPlatform.instance is WebKitWebViewPlatform
+        ? WebKitWebViewControllerCreationParams(
+            limitsNavigationsToAppBoundDomains: true,
+          )
+        : const PlatformWebViewControllerCreationParams();
+    final controller = WebViewController.fromPlatformCreationParams(
+      creationParams,
+    );
     _controller = controller;
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     await controller.addJavaScriptChannel(
@@ -165,6 +206,9 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
           if (mounted) setState(() => _progress = progress);
         },
         onPageStarted: (_) {
+          _notificationNonce = base64UrlEncode(
+            List<int>.generate(24, (_) => Random.secure().nextInt(256)),
+          );
           if (mounted) {
             setState(() {
               _loading = true;
@@ -287,6 +331,9 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
           app: widget.app,
           origin: _origin,
           colorMode: _colorMode,
+          nativeNotifications:
+              !_schedule && defaultTargetPlatform == TargetPlatform.android,
+          notificationNonce: _notificationNonce,
         ),
       );
     } catch (_) {
@@ -323,8 +370,11 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
 
   Future<void> _receiveLink(Uri uri) async {
     final path = NavigationPolicy.normalizedPath(uri);
-    if (!_policy.isTrusted(uri) ||
-        (path != '/schedule' && !path.startsWith('/schedule/'))) {
+    final validPath = _schedule
+        ? path == '/schedule' || path.startsWith('/schedule/')
+        : path == '/notifications' ||
+              RegExp(r'^/anime/[1-9][0-9]*$').hasMatch(path);
+    if (!_policy.isTrusted(uri) || !validPath) {
       return;
     }
     if (_settings == null ||
@@ -364,16 +414,8 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
         if (_openingExternal) return;
         _openingExternal = true;
         try {
-          final launched = await _platform.openSchedule(uri);
-          if (!launched && !await _platform.openBrowser(uri)) {
-            _notice('편성표를 열 수 있는 브라우저가 없어요.');
-          }
-        } on PlatformException {
-          try {
-            if (!await _platform.openBrowser(uri)) _notice('편성표를 열지 못했어요.');
-          } catch (_) {
-            _notice('편성표를 열지 못했어요.');
-          }
+          if (!mounted) return;
+          await openScheduleLink(context, uri, platform: _platform);
         } finally {
           _openingExternal = false;
         }
@@ -424,6 +466,12 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
       } else if (value['type'] == 'navigate' && value['url'] is String) {
         final uri = Uri.tryParse(value['url'] as String);
         if (uri != null) await _route(uri);
+      } else if (!_schedule &&
+          value['type'] == 'notifications' &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          _notificationNonce != null &&
+          value['nonce'] == _notificationNonce) {
+        await _notificationRequest(value);
       } else if (_schedule &&
           value['type'] == 'colorMode' &&
           ['light', 'dark'].contains(value['mode'])) {
@@ -443,6 +491,41 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
       return;
     } on StateError {
       _notice('밝기 설정을 저장하지 못했어요.');
+    }
+  }
+
+  Future<void> _notificationRequest(Map<String, dynamic> request) async {
+    final requestId = request['requestId'];
+    if (requestId is! String || requestId.length > 128) return;
+    final nonce = _notificationNonce;
+    Map<String, dynamic> reply;
+    try {
+      reply = {
+        'requestId': requestId,
+        'ok': true,
+        'state': await _platform.notifications(request),
+      };
+    } on PlatformException {
+      reply = {
+        'requestId': requestId,
+        'ok': false,
+        'error': '알림 설정을 처리하지 못했어요. 다시 시도해 주세요.',
+      };
+    } on MissingPluginException {
+      reply = {
+        'requestId': requestId,
+        'ok': false,
+        'error': '이 앱에서는 알림을 지원하지 않아요.',
+      };
+    }
+    if (!mounted || _notificationNonce != nonce || _controller == null) return;
+    final current = Uri.tryParse(await _controller!.currentUrl() ?? '');
+    if (current == null || !_policy.isTrusted(current)) return;
+    try {
+      await _controller!.runJavaScript(
+        'window.__anissiaMobileNotificationReply?.(${jsonEncode(reply)});',
+      );
+    } catch (_) {
     }
   }
 
@@ -494,7 +577,6 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
         'window.__anissiaMobileApplyColorMode?.(${jsonEncode(_colorMode)});',
       );
     } catch (_) {
-      // The document may have been discarded while the app was in the background.
     }
   }
 
@@ -531,7 +613,18 @@ class _MobileHomeState extends State<_MobileHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_applyMode());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_applyMode());
+      if (!_schedule) {
+        unawaited(
+          _controller
+              ?.runJavaScript(
+                "window.dispatchEvent(new Event('anissia-mobile-resumed'));",
+              )
+              .catchError((Object _) {}),
+        );
+      }
+    }
   }
 
   @override

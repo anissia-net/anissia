@@ -8,9 +8,8 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** 네트워크 요청 없이 자막 저장 트랜잭션에 이벤트와 수신 기기 목록을 함께 기록한다. */
 @Service
-class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: PushSender) {
+class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: PushSender, private val nativeOutbox: NativePushOutbox) {
     @Transactional(propagation = Propagation.MANDATORY)
     fun captionUpdated(
         animeNo: Long,
@@ -31,7 +30,6 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
                 VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP(6))""",
             eventKey, animeNo, translatorAn, normalizedEpisode, subject, translatorName,
         )
-        // 이미 발행한 회차는 URL 변경·날짜 수정·삭제 후 재등록·숫자 표기 변경으로 재발송하지 않는다.
         if (inserted == 0) return
         jdbc.update(
             """INSERT INTO notification_inbox (an, event_key, created_at)
@@ -39,7 +37,7 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
                 WHERE n.anime_no = ? AND n.notify = true""",
             eventKey, animeNo,
         )
-        // 사이트 알림함은 기기 구독과 무관하게 저장하고, Web Push만 설정에 따라 발송한다.
+        nativeOutbox.enqueue(eventKey, animeNo)
         if (!sender.enabled) return
         jdbc.update(
             """INSERT INTO push_delivery
@@ -70,7 +68,6 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
         { rs, _ -> rs.getLong(1) },
     )
 
-    /** 조건부 UPDATE가 프로세스 간 claim 역할을 한다. 프로세스가 죽으면 2분 뒤 다른 실행이 이어받는다. */
     fun claim(id: Long): ClaimedPushDelivery? {
         val token = UUID.randomUUID().toString()
         val claimed = jdbc.update(
@@ -86,7 +83,6 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
         }
     }
 
-    /** 실제 전송 직전에도 작품 알림 옵션, 계정, 구독, 공개된 자막이 유효한지 다시 읽는다. */
     fun loadEligible(id: Long, token: String): ClaimedPushDelivery? = jdbc.query(
         """SELECT d.id, d.claim_token, d.attempts, e.event_key, e.anime_no, e.episode, e.subject,
             e.translator_name, s.id AS subscription_id, s.endpoint, s.p256dh, s.auth, s.client_id
@@ -121,7 +117,6 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
     }
 
     fun removeExpiredSubscription(delivery: ClaimedPushDelivery) {
-        // 새 구독으로 교체된 뒤 도착한 이전 요청의 응답이 새 구독을 지우지 않게 한다.
         jdbc.update("DELETE FROM push_subscription WHERE id = ? AND client_id = ?", delivery.subscriptionId, delivery.clientId)
     }
 
@@ -149,7 +144,6 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
                 AND finished_at < DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 30 DAY) LIMIT 100""",
         )
         jdbc.update("DELETE FROM push_subscription WHERE expiration_time IS NOT NULL AND expiration_time <= ?", System.currentTimeMillis())
-        // caption_push_event는 회차 중복 방지 기록이므로 유지한다. 작품/번역자 삭제 때 FK로 함께 삭제된다.
     }
 
     companion object {
@@ -160,7 +154,6 @@ class CaptionPushOutbox(private val jdbc: JdbcTemplate, private val sender: Push
     }
 }
 
-// endpoint/암호화 키가 자동 toString에 노출되지 않도록 data class로 만들지 않는다.
 class ClaimedPushDelivery(
     val id: Long,
     val token: String,

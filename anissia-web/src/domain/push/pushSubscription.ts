@@ -3,8 +3,6 @@ import {requestPushPermission} from './notificationPermission';
 
 let pending: {owner: string; request: Promise<void>} | null = null;
 
-// Call from the work button before awaiting its save or any server request.
-// An async wrapper also turns a synchronous browser error into a rejection.
 export async function requestBrowserPushPermission(): Promise<NotificationPermission | null> {
   if (!pushSupported() || needsHomeScreen()) return null;
   return requestPushPermission();
@@ -45,8 +43,6 @@ async function subscribe(owner: string, dat: string, isCurrent: () => boolean): 
     if (!isCurrent() || status.subscribed) return;
     clientId = binding.clientId;
   } else if (subscription) {
-    // Revoke the previous device locally without sending another owner's
-    // endpoint to the current account's unsubscribe API.
     await clearPushDevice(binding?.owner === owner ? dat : '', binding?.clientId, isCurrent);
     subscription = null;
   }
@@ -67,7 +63,6 @@ async function subscribe(owner: string, dat: string, isCurrent: () => boolean): 
     if (!isCurrent()) return;
     completed = true;
   } finally {
-    // Never tear down a reused subscription when a refresh request fails.
     if (!completed && created) {
       if (clientId) await clearBindingIf(clientId).catch(() => {});
       await created.unsubscribe().catch(() => {});

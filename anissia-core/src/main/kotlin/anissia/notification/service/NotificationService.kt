@@ -13,7 +13,6 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/** 알림을 끄거나 등록을 해제한 트랜잭션에서 대기 중인 발송도 함께 취소한다. */
 data class AnimeNotificationsDisabledEvent(val an: Long, val animeNo: Long)
 
 @Service
@@ -49,8 +48,6 @@ class NotificationService(
             (existing ?: AnimeNotification(an = actor.an, animeNo = animeNo)).apply { notify = request.notify },
         )
         if (!request.notify) {
-            // JDBC 발송 대기열을 지우기 전에 notify 변경을 DB에도 반영한다.
-            // InnoDB의 INSERT ... SELECT가 이전 설정으로 새 대기를 끼워 넣지 못하게 한다.
             notificationRepository.flush()
             events.publishEvent(AnimeNotificationsDisabledEvent(actor.an, animeNo))
         }

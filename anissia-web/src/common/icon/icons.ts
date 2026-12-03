@@ -1,6 +1,5 @@
 import './icon.css';
 
-/** 24×24 선 아이콘. 색은 currentColor, 크기는 글자 크기(1em)를 따른다. */
 const ICONS = {
   'address-card': '<rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8.5" cy="10.5" r="2.5"/><path d="M5 16.5a3.5 3.5 0 0 1 7 0M15 9h4M15 13h4"/>',
   'arrow-left': '<path d="M19 12H5M11 6l-6 6 6 6"/>',

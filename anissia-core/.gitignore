@@ -6,14 +6,12 @@ build/
 !**/src/test/**/build/
 .kotlin
 
-### anissia ###
 email.json
 /tmp/
 /scripts/
 logs
 /data/wiki/
 
-### STS ###
 .apt_generated
 .classpath
 .factorypath
@@ -22,7 +20,6 @@ logs
 .springBeans
 .sts4-cache
 
-### IntelliJ IDEA ###
 *.iws
 *.iml
 *.ipr
@@ -30,14 +27,12 @@ out/
 !**/src/main/**/out/
 !**/src/test/**/out/
 
-### NetBeans ###
 /nbproject/private/
 /nbbuild/
 /dist/
 /nbdist/
 /.nb-gradle/
 
-### VS Code ###
 .vscode/
 
 

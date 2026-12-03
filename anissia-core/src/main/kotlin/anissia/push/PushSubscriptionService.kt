@@ -25,7 +25,6 @@ class PushSubscriptionService(private val jdbc: JdbcTemplate, private val sender
         badRequestUnless(request.expirationTime == null || request.expirationTime > System.currentTimeMillis()) {
             "만료된 알림 구독입니다. 다시 설정해주세요."
         }
-        // 한 계정의 기기 제한 검사와 등록을 직렬화한다. 다른 계정의 endpoint 소유권은 이전하지 않는다.
         val account = jdbc.query("SELECT an FROM account WHERE an = ? FOR UPDATE", { rs, _ -> rs.getLong(1) }, actor.an)
         if (account.isEmpty()) throw FailException("존재하지 않는 계정입니다.")
         val endpointHash = PushValidation.hash(request.endpoint)

@@ -43,14 +43,12 @@
 </template>
 
 <script setup lang="ts">
-// 2009년 소스를 vuejs 에 맞게 변경 (IE6 호환성 제거)
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from "vue";
 import animeRemote from "../../domain/anime/remote/animeRemote";
 import Anime from "../../domain/anime/Anime";
 import anissia from "../../common/anissia";
 import AnimeCaption from "../../domain/anime/AnimeCaption";
 
-// data
 const weekList = [...Array(9).keys()];
 const weekNow = ref(-1);
 const animeList = shallowRef<Anime[]>([]);
@@ -58,7 +56,6 @@ const animeNow = shallowRef<Anime | null>(null);
 const captionList = shallowRef<AnimeCaption[]>([]);
 const pureWeek = computed(() => anissia.isPureWeek(weekNow.value));
 
-// method
 function getAnimeList(week: number): void {
   weekNow.value = week;
   animeRemote.getScheduleAnimeList(week).then((list) => {
@@ -83,7 +80,6 @@ function evtKeyClosePopup(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  // created
   getAnimeList(new Date().getDay());
   window.addEventListener('keydown', evtKeyClosePopup, true);
 });

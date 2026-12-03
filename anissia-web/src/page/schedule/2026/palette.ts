@@ -1,4 +1,3 @@
-// 2026 편성표 색상 — 고른 색(포인트/바탕/분위기)을 기준점으로 삼아 OKLCH 에서 나머지를 계산한다.
 
 export interface Seed { accent: string, base: string, aura: string, glow: number }
 export interface Theme { light: Seed, dark: Seed }
@@ -44,7 +43,6 @@ function linearRgb({l: L, c, h}: Lch) {
 
 const inGamut = (rgb: number[]) => rgb.every(v => v >= -1e-4 && v <= 1 + 1e-4);
 
-// 색역을 벗어나면 명도·색상은 두고 채도만 줄인다.
 function toRgb(lch: Lch): number[] {
   const color = {...lch, l: clamp(lch.l, 0, 1), c: Math.max(lch.c, 0)};
   let rgb = linearRgb(color);
@@ -77,7 +75,6 @@ function mixHue(a: number, b: number, t: number) {
   return (a + d * t + 360) % 360;
 }
 
-// 라이트는 사이트 라이트 테마와 같은 결 — 불투명 흰 면, 고른 가는 테, 옅은 그림자, 선택은 옅은 면 + 안쪽 테.
 export function palette(seed: Seed, dark: boolean): Record<string, string> {
   const base = fromHex(seed.base);
 
@@ -151,8 +148,6 @@ export function palette(seed: Seed, dark: boolean): Record<string, string> {
     '--scheme': dark ? 'dark' : 'light',
   };
 
-  // 기본 애니시아 색 조합은 사이트 토큰을 공유한다. 편성표의 모드에 직접
-  // 선언하므로 사이트와 미리보기의 라이트/다크 모드가 달라도 올바르게 표시된다.
   const site = dark ? DEFAULT_THEME.dark : DEFAULT_THEME.light;
   if (seed.accent.toLowerCase() === site.accent && seed.base.toLowerCase() === site.base && seed.aura.toLowerCase() === site.aura) {
     Object.assign(colors, {
@@ -186,7 +181,6 @@ export function palette(seed: Seed, dark: boolean): Record<string, string> {
       '--scroll-hover': `color-mix(in srgb, var(${dark ? '--as-ink' : '--as-brand'}) ${dark ? 30 : 40}%, transparent)`,
       '--selection': dark ? 'rgba(227, 170, 154, .24)' : '#ebc7d4',
     });
-    // 두 모드 모두 50이 사이트의 기본 번짐 세기다.
     for (let i = 1; i <= 3; i++) {
       colors[`--bg-${i}`] = `rgb(from var(--as-bg-${i}) r g b / calc(alpha * ${glow}))`;
     }
@@ -203,7 +197,6 @@ const HEX = /^[0-9a-f]{6}$/i;
 
 const glowHex = (v: number) => Math.round(clamp(Number(v) || 0, 0, 100)).toString(16).padStart(2, '0');
 
-// 라이트(포인트·바탕·분위기) + 다크(포인트·바탕·분위기) + 번짐 세기 라이트·다크(각 2자리 16진수, 0~100)
 export function encodeTheme(t: Theme): string {
   return [t.light.accent, t.light.base, t.light.aura, t.dark.accent, t.dark.base, t.dark.aura]
     .map(e => e.toLowerCase()).join('') + glowHex(t.light.glow) + glowHex(t.dark.glow);
@@ -214,8 +207,6 @@ export function decodeTheme(code: string | null | undefined): Theme {
   if (!m) return DEFAULT_THEME;
   const c = m[1].toLowerCase().match(/.{6}/g)!;
   const lightGlow = clamp(parseInt(m[2], 16), 0, 100);
-  // 이미 배포된 이전 애니시아 iframe 코드도 현재 프리셋으로 읽는다.
-  // 사용자가 다른 색을 고른 테마와 별도로 지정한 번짐 세기는 유지한다.
   const legacyAnissia = c[0] === '2c6b9e' && c[1] === 'fafafa' && c[2] === '74a3c9';
   return {
     light: legacyAnissia

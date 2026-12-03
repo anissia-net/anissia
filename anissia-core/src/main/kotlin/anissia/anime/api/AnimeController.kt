@@ -7,7 +7,9 @@ import anissia.anime.service.AnimeGenreService
 import anissia.anime.service.AnimeRankService
 import anissia.anime.service.AnimeService
 import anissia.security.Actor
+import anissia.search.semantic.WikiSemanticSearch
 import anissia.support.ApiResponse
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.data.domain.Page
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -25,12 +27,17 @@ class AnimeController(
     private val animeService: AnimeService,
     private val animeGenreService: AnimeGenreService,
     private val animeRankService: AnimeRankService,
+    private val semanticSearch: ObjectProvider<WikiSemanticSearch>,
 ) {
     @GetMapping("/list/{page:\\d+}")
     fun getAnimeList(
         @PathVariable page: Int,
         @RequestParam(defaultValue = "") q: String,
-    ): ApiResponse<Page<AnimeItem>> = ApiResponse.ok(animeService.getList(q, page))
+        @RequestParam(defaultValue = "auto") mode: String,
+    ): ApiResponse<Page<AnimeItem>> = ApiResponse.ok(
+        semanticSearch.getIfAvailable()?.takeIf { mode != "keyword" }?.search(q, page, force = mode == "semantic")
+            ?: animeService.getList(q, page),
+    )
 
     @GetMapping("/delist")
     fun getAnimeDelist(actor: Actor, @RequestParam(defaultValue = "0") page: Int): ApiResponse<Page<AnimeItem>> =

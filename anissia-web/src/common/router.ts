@@ -5,6 +5,7 @@ import {whenIdle} from './idle'
 import {legacyWikiHistoryLocation} from '../domain/wiki/wikiLocation'
 import {legacyDetailLocation} from './detailLocation'
 import {delegateMobileNavigation} from './mobileBridge'
+import {createAnalytics} from './analytics'
 
 const siteLayout = () => import('../page/site/layout.vue')
 
@@ -49,14 +50,12 @@ const adminSearch = () => import('../page/admin/search.vue')
 const defaultTitle = import.meta.env.VITE_TITLE;
 const trackingId = import.meta.env.VITE_GA_TRACKING_ID;
 
-(window as any)['dataLayer'] = (window as any)['dataLayer'] || [];
-(window as any)['gtag'] = function() { (window as any)['dataLayer'].push(arguments); }
+const analytics = createAnalytics(trackingId, whenIdle);
 
 const router = createRouter({
   history: createWebHistory(),
   async scrollBehavior(to, from, savedPosition) {
     await nextTick();
-    // Cached masonry lists must be reinserted and measured before restoring scroll.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     return savedPosition ?? {left: 0, top: 0};
   },
@@ -119,6 +118,7 @@ const router = createRouter({
 });
 
 router.beforeEach(to => {
+  analytics.beforeNavigation(to.fullPath);
   if (delegateMobileNavigation(to.fullPath)) return false;
   if (to.path === '/anime' && (to.query.type === 'templates' || to.query.type === 'images')) {
     const {type, animeNo, ...query} = to.query;
@@ -160,7 +160,6 @@ export function installNoteNavigation() {
     const content = link?.closest<HTMLElement>('.nabi-content');
     if (!content || content.isContentEditable || link.isContentEditable || link.hasAttribute('download')) return;
     if (link.origin !== location.origin || (link.target && link.target.toLowerCase() !== '_self')) return;
-    // 같은 문서의 앵커는 브라우저가 해당 위치로 스크롤하게 둔다.
     if (link.hash && link.pathname === location.pathname && link.search === location.search) return;
     event.preventDefault();
     void router.push(link.pathname + link.search + link.hash);
@@ -168,26 +167,13 @@ export function installNoteNavigation() {
 }
 
 export function installAnalytics() {
-  if (!trackingId) return;
-  const load = () => whenIdle(() => {
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(trackingId)}`;
-    document.head.append(script);
-  });
-  if (document.readyState === 'complete') load();
-  else addEventListener('load', load, {once: true});
+  analytics.install();
 }
 
 router.afterEach((to, from) => {
   // @ts-ignore
   document.title = to.meta.title || defaultTitle;
-  const path = to.fullPath.indexOf('#') == -1 ? to.fullPath : to.fullPath.substring(0, to.fullPath.indexOf('#'));
-
-  const gtag = (window as any).gtag;
-  gtag('set', 'title', document.title);
-  gtag('js', new Date());
-  gtag('config', trackingId, {'page_path': path});
+  analytics.page(to.fullPath, document.title);
 });
 
 export default router;

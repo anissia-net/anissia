@@ -248,15 +248,12 @@ function resumeTransitions() {
 function applyColorMode(value: string | null) {
   const next = value == null ? (props.embedded ? siteTheme.value : savedColorMode()) : value === 'dark' ? 'dark' : 'light';
   if (mode.value !== next) {
-    // 배경까지 한 번에 다시 칠한다. 모드별 CSS 변수와 색 전환이 겹치면
-    // WebKit에서 이전 배경만 남고 글자·카드만 새 모드로 바뀔 수 있다.
     ready.value = false;
     mode.value = next;
     resumeTransitions();
   }
-  // 편집용 미리보기의 임시 모드는 독립 편성표의 저장된 설정을 바꾸지 않는다.
   if (!props.embedded) {
-    try { localStorage.setItem('schedule2026ColorMode', mode.value); } catch { /* 저장소 없음 */ }
+    try { localStorage.setItem('schedule2026ColorMode', mode.value); } catch {  }
   }
 }
 
@@ -265,7 +262,6 @@ function toggleMode() {
   if (!props.embedded) notifyMobileColorMode(mode.value);
 }
 
-// 미리보기에서 색을 끄는 동안은 전환 효과 없이 바로 칠한다.
 function repaint(code: string) {
   ready.value = false;
   theme.value = decodeTheme(code);
@@ -381,7 +377,6 @@ html:has(.sc2026-host:not(.embedded)) {
   padding: 0 16px 40px;
 }
 
-/* 머리 */
 .head {
   display: flex;
   align-items: center;
@@ -417,7 +412,6 @@ html:has(.sc2026-host:not(.embedded)) {
 }
 .mode-btn:hover { color: var(--hi); background: var(--hi-soft); transform: rotate(18deg) }
 
-/* 유리면 + 테두리 빛 — 뒤를 흐리는 건 내용 위에 뜨는 요일 줄·시트뿐. 카드 뒤는 번짐 바탕뿐이라 blur 가 보이지 않고 GPU 만 쓴다. */
 .glass {
   position: relative;
   isolation: isolate;
@@ -453,7 +447,6 @@ html:has(.sc2026-host:not(.embedded)) {
   backdrop-filter: blur(16px) saturate(160%);
 }
 
-/* 요일 */
 .week {
   position: sticky;
   top: 8px;
@@ -498,7 +491,6 @@ html:has(.sc2026-host:not(.embedded)) {
   background: var(--hi);
 }
 
-/* 타임라인 */
 .line {
   list-style: none;
   margin: 18px 0 0;
@@ -687,7 +679,6 @@ a.tag:hover { color: var(--hi); background: var(--hi-soft); box-shadow: inset 0 
   color: var(--ink-3);
 }
 
-/* 자막 팝업 */
 .popup {
   position: fixed;
   inset: 0;
@@ -794,7 +785,6 @@ a.caption:hover .name { color: var(--hi) }
   color: var(--ink-3);
 }
 
-/* 상태 */
 .state {
   position: fixed;
   inset: 0;

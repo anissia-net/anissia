@@ -476,7 +476,6 @@ watch(cpRef, (panel, old) => {
   if (panel) cpResize.observe(panel);
 });
 
-// 누른 칸의 줄(라이트·다크 한 쌍)을 가리지 않게 그 줄 아래(자리가 없으면 위)에 띄운다 — 가리면 옆 칸을 누른 것이 색 판에 먹혀 모드가 안 바뀌고 색만 바뀐다.
 function openCp(event: MouseEvent, target: string) {
   cpAnchor.value = (event.currentTarget as HTMLElement).closest('.color-unit-box')!.parentElement!;
   cpShow.value = true;

@@ -22,10 +22,10 @@ android {
 
     defaultConfig {
         applicationId = "anissia.android.schedule"
-        minSdk = 35
+        minSdk = 31
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionName = flutter.versionName.replace(Regex("""^(\d+\.\d+)\.0$"""), "$1")
     }
 
     if (canSignRelease) {

@@ -6,7 +6,6 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 * 10;
 
 function normalizeZoom(value: unknown): number {
     const zoom = Number(value);
-    // Keep existing preferences (including the former 67% step) near their saved size.
     return Number.isFinite(zoom) && zoom >= ZOOMS[0] && zoom <= ZOOMS[ZOOMS.length - 1]
         ? Math.round(zoom / 5) * 5 : 100;
 }

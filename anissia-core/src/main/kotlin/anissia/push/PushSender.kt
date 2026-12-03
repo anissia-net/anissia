@@ -36,7 +36,6 @@ class PushSender(private val properties: PushProperties) {
             if (Security.getProvider("BC") == null) Security.addProvider(BouncyCastleProvider())
             Encoder(properties).also { require(Utils.verifyKeyPair(it.privateKey, it.publicKey)) }
         }.getOrElse {
-            // 설정값이나 암호화 예외 메시지에는 개인키가 포함될 수 있다.
             log.warn("Web Push 설정이 올바르지 않아 알림 발송을 비활성화했습니다.")
             null
         }

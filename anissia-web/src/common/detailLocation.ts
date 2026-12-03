@@ -1,4 +1,3 @@
-/** Compatibility for shared links and persisted document content using the old URLs. */
 export function legacyDetailLocation(path: string, query: Record<string, unknown>) {
   const anime = path === '/anime' || path === '/admin/anime';
   if (!anime && path !== '/notice' && path !== '/inquiry') return;

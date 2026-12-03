@@ -14,6 +14,18 @@ object SearchText {
         if (json.isBlank()) return ""
         val body = Json.read<WikiBody>(json)
         val text = StringBuilder()
+        body.blocks.forEach { appendWikiText(it, text) }
+        return text.toString().trim()
+    }
+
+    internal fun wikiParagraphs(json: String): Sequence<String> {
+        if (json.isBlank()) return emptySequence()
+        return Json.read<WikiBody>(json).blocks.asSequence().map { block ->
+            buildString { appendWikiText(block, this) }.trim()
+        }.filter { it.isNotBlank() }
+    }
+
+    private fun appendWikiText(block: JsonNode, text: StringBuilder) {
         fun visit(node: JsonNode) {
             if (node.isString) { text.append(node.asString()).append(' '); return }
             when (node.path("w").asString("")) {
@@ -23,8 +35,7 @@ object SearchText {
             }
             node.path("ch").takeIf { it.isArray }?.forEach(::visit)
         }
-        body.blocks.forEach(::visit)
-        return text.toString().trim()
+        visit(block)
     }
 
     fun html(html: String): String {

@@ -1,5 +1,3 @@
-// Run against a local Vite server with Playwright installed (or PLAYWRIGHT_MODULE set).
-// Every API call is mocked, including administrator saves and deletes.
 import assert from 'node:assert/strict';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const baseURL = process.env.TEST_BASE_URL || 'http://localhost:5173';
@@ -125,7 +123,6 @@ try {
   await searchHistory('/inquiry', 'input[aria-label="게시판 검색"]', 'main a.as-card');
   await searchHistory('/notice', 'input[aria-label="게시판 검색"]', 'main a.as-card');
   await roundTrip('/anime?q=test', '.anime-list .as-card');
-  // Searching creates a separate cached list; browser back restores the earlier query and pages.
   const count = await page.locator('.anime-list .as-card').count();
   const before = listRequests();
   await page.locator('#default-search').fill('second');

@@ -23,18 +23,10 @@ class AnimeQueryRepository(
     fun findTranslatorNames(animeNo: Long): List<String> =
         translatorNames(dsl, animeNo).fetch(AccountTable.ACCOUNT_NAME)
 
-    /**
-     * [animeNos] 의 `caption_count` 를 실제 자막 수로 다시 집계한다.
-     *
-     * jOOQ 네이티브 SQL 이라 영속성 컨텍스트를 보지 않는다. 같은 트랜잭션에서 JPA 로 자막을
-     * 저장하거나 삭제했다면 flush 이후에 호출해야 하므로, 직접 부르는 대신
-     * `DerivedCounters.markAnime` 으로 등록해 커밋 직전에 실행되도록 한다.
-     */
     @Transactional
     fun updateCaptionCount(animeNos: Collection<Long>): Int =
         if (animeNos.isEmpty()) 0 else updateCaptionCountOf(dsl, animeNos).execute()
 
-    /** `caption_count` 가 실제 자막 수와 어긋난 작품의 수. 0 이 아니면 어딘가 갱신이 누락된 것이다. */
     @Transactional(readOnly = true)
     fun countCaptionCountMismatch(): Int = captionCountMismatchOf(dsl).fetchOne(0, Int::class.java) ?: 0
 

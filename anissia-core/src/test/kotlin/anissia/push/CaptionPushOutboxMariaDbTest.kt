@@ -23,11 +23,6 @@ import org.springframework.transaction.support.DefaultTransactionDefinition
 import java.util.UUID
 import java.time.Instant
 
-/**
- * Opt in with ANISSIA_TEST_DB_URL=jdbc:mariadb://127.0.0.1:3306/anissia and
- * ANISSIA_TEST_DB_USER / ANISSIA_TEST_DB_PASSWORD. Requires all three notification migration SQL files.
- * Every fixture remains uncommitted and is rolled back; no dispatcher or real push endpoint is used.
- */
 @EnabledIfEnvironmentVariable(named = "ANISSIA_TEST_DB_URL", matches = "jdbc:mariadb://127\\.0\\.0\\.1:[0-9]+/[a-zA-Z0-9_]+")
 class CaptionPushOutboxMariaDbTest {
     private lateinit var jdbc: JdbcTemplate
@@ -52,7 +47,7 @@ class CaptionPushOutboxMariaDbTest {
         transaction = transactions.getTransaction(DefaultTransactionDefinition())
         sender = mock(PushSender::class.java)
         `when`(sender.enabled).thenReturn(true)
-        outbox = CaptionPushOutbox(jdbc, sender)
+        outbox = CaptionPushOutbox(jdbc, sender, mock(NativePushOutbox::class.java))
         val unique = UUID.randomUUID().toString()
         jdbc.update(
             """INSERT INTO account (email, password, name, reg_dt, last_login_dt)

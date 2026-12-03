@@ -13,9 +13,3 @@ class AnimeGenre(
     var genre: String = "",
 )
 
-/*
-CREATE TABLE `anime_genre` (
-  `genre` varchar(100) NOT NULL,
-  PRIMARY KEY (`genre`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
- */

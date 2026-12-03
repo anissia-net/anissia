@@ -142,7 +142,6 @@ class SearchDictionaryService(
         val targets = indexes.versionTargets(version, preview = false)
         fun switched() = indexes.activeTargets().all { (kind, physical) -> physical == listOf(targets.getValue(kind)) }
         try {
-            // A server may have stopped between the Elasticsearch switch and the DB commit.
             if (!switched()) {
                 indexes.buildVersion(version, draft.rules, preview = false)
                 val kind = SearchKind.entries.single { it.key == draft.testKind }
@@ -151,7 +150,6 @@ class SearchDictionaryService(
             }
         } catch (e: Exception) {
             log.error("dictionary publication failed version={}", version, e)
-            // Leave the durable job queued when the outcome cannot yet be determined.
             if (!switched()) {
                 store.failed(e.message ?: "운영 적용에 실패했습니다.")
                 runCatching { indexes.discardDetached(targets) }.onFailure { log.warn("unused release cleanup failed", it) }

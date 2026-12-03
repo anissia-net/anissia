@@ -37,7 +37,6 @@ class PushController(private val service: PushSubscriptionService, private val s
     fun subscribe(@RequestBody request: PushSubscribeRequest, actor: Actor): ApiResponse<PushStatusItem> =
         ApiResponse.ok(service.subscribe(request, actor))
 
-    // endpoint는 로그와 URL에 남기지 않도록 조회도 요청 본문을 사용한다.
     @PostMapping("/subscription/status")
     fun status(@RequestBody request: PushEndpointRequest, actor: Actor): ApiResponse<PushStatusItem> =
         ApiResponse.ok(service.status(request, actor))

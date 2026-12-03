@@ -1,12 +1,12 @@
-// Kept independent of the session/ajax modules so logout can revoke this device
-// with the old credentials, without a circular session -> ajax -> session import.
+import {nativeNotificationsSupported} from '../../common/mobileBridge';
+
 export interface PushBinding { clientId: string; owner: string }
 export interface PushConfig { enabled: boolean; publicKey: string }
 const api = import.meta.env.VITE_API_PATH;
 const database = 'anissia-push';
 
 export function pushSupported(): boolean {
-  return window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  return !nativeNotificationsSupported() && window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
 export function needsHomeScreen(): boolean {
@@ -92,9 +92,6 @@ export function applicationKey(value: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-// Revoke locally first: even an already queued push cannot disclose the old
-// account's titles after logout. Server removal and browser unsubscribe then
-// run independently so either can succeed while the other is unavailable.
 export async function clearPushDevice(dat: string, expectedClientId?: string, shouldClear: () => boolean = () => true): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
   let localFailure: unknown;
@@ -105,8 +102,6 @@ export async function clearPushDevice(dat: string, expectedClientId?: string, sh
   const registration = await navigator.serviceWorker.getRegistration('/');
   const subscription = await registration?.pushManager?.getSubscription();
   if (!shouldClear()) return;
-  // Capture the subscription before the conditional deletion. A new account
-  // can replace it concurrently; only this captured old endpoint is revoked.
   if (binding) {
     try {
       const removed = await clearBindingIf(binding.clientId, shouldClear);

@@ -8,6 +8,7 @@ import anissia.support.Texts
 import anissia.support.badRequestIf
 import anissia.support.badRequestOnFailure
 import anissia.support.badRequestUnless
+import com.fasterxml.jackson.annotation.JsonInclude
 
 private val TIME_REGEX = Regex("""\d{2}:\d{2}""")
 private val WEEK_REGEX = Regex("[012345678]")
@@ -45,8 +46,10 @@ class AnimeItem(
     val thumbnail: String? = null,
     var deletedAt: String? = null,
     var purgeAfter: String? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val semanticExcerpt: String? = null,
 ) {
-    constructor(anime: Anime, includeCaption: Boolean = false) : this(
+    constructor(anime: Anime, includeCaption: Boolean = false, semanticExcerpt: String? = null) : this(
         animeNo = anime.animeNo,
         status = anime.status.toString(),
         week = anime.week,
@@ -64,6 +67,7 @@ class AnimeItem(
         thumbnail = anime.thumbnail,
         deletedAt = anime.deletedAt?.toString(),
         purgeAfter = anime.deletedAt?.plusDays(30)?.toString(),
+        semanticExcerpt = semanticExcerpt,
     )
 }
 

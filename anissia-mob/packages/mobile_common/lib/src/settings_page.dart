@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'navigation_policy.dart';
 import 'schedule_settings.dart';
@@ -114,21 +115,23 @@ class _ScheduleSettingsPageState extends State<ScheduleSettingsPage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: !widget.firstRun,
-          title: Text(widget.firstRun ? '나의 애니편성표' : '편성표 설정'),
-          actions: [
-            if (!widget.firstRun)
-              TextButton(
-                onPressed: _saving
-                    ? null
-                    : () => setState(
-                        () => _draft = const ScheduleSettings(completed: true),
-                      ),
-                child: const Text('초기화'),
+        appBar: widget.firstRun
+            ? null
+            : AppBar(
+                title: const Text('편성표 설정'),
+                actions: [
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => setState(
+                            () => _draft = const ScheduleSettings(
+                              completed: true,
+                            ),
+                          ),
+                    child: const Text('초기화'),
+                  ),
+                ],
               ),
-          ],
-        ),
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -139,18 +142,9 @@ class _ScheduleSettingsPageState extends State<ScheduleSettingsPage> {
                 children: [
                   if (widget.firstRun) ...[
                     Text(
-                      _step == 0 ? '어떤 편성표가 편한가요?' : '좋아하는 색으로 꾸며보세요.',
+                      _step == 0 ? '테마 선택' : '색상 선택',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _step == 0
-                          ? '표시 방식을 고른 뒤 색상을 정해 주세요.'
-                          : '나중에도 화면의 설정 버튼으로 바꿀 수 있어요.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -262,7 +256,7 @@ class _ScheduleSettingsPageState extends State<ScheduleSettingsPage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    OutlinedButton.icon(
+                    OutlinedButton(
                       onPressed: _saving
                           ? null
                           : () => Navigator.of(context).push<void>(
@@ -273,8 +267,7 @@ class _ScheduleSettingsPageState extends State<ScheduleSettingsPage> {
                                 ),
                               ),
                             ),
-                      icon: const Icon(Icons.visibility_outlined),
-                      label: const Text('편성표 미리보기'),
+                      child: const Text('미리보기'),
                     ),
                   ],
                   const SizedBox(height: 24),
@@ -293,7 +286,7 @@ class _ScheduleSettingsPageState extends State<ScheduleSettingsPage> {
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Text(_step == 0 ? '색상 선택하기' : '적용하기'),
+                        : Text(_step == 0 ? '선택' : '적용하기'),
                   ),
                   if (widget.firstRun && _step == 1)
                     TextButton(
@@ -569,7 +562,13 @@ class _SchedulePreviewState extends State<SchedulePreview> {
       MobileAppKind.schedule,
       origin: widget.origin,
     );
-    _controller = WebViewController()
+    final PlatformWebViewControllerCreationParams creationParams =
+        WebViewPlatform.instance is WebKitWebViewPlatform
+        ? WebKitWebViewControllerCreationParams(
+            limitsNavigationsToAppBoundDomains: true,
+          )
+        : const PlatformWebViewControllerCreationParams();
+    _controller = WebViewController.fromPlatformCreationParams(creationParams)
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -594,10 +593,15 @@ class _SchedulePreviewState extends State<SchedulePreview> {
                 (widget.settings.colorMode == ScheduleColorMode.system &&
                     MediaQuery.platformBrightnessOf(context) ==
                         Brightness.dark);
-            await _controller.runJavaScript(
-              'window.colorMode?.(${jsonEncode(dark ? 'dark' : 'light')});',
-            );
-            if (mounted) setState(() => _loading = false);
+            try {
+              await _controller.runJavaScript(
+                'window.colorMode?.(${jsonEncode(dark ? 'dark' : 'light')});',
+              );
+            } catch (_) {
+              if (mounted) setState(() => _failed = true);
+            } finally {
+              if (mounted) setState(() => _loading = false);
+            }
           },
           onWebResourceError: (error) {
             if (mounted && error.isForMainFrame == true) {
@@ -614,7 +618,7 @@ class _SchedulePreviewState extends State<SchedulePreview> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('편성표 미리보기')),
+    appBar: AppBar(title: const Text('미리보기')),
     body: SafeArea(
       child: Stack(
         children: [

@@ -68,6 +68,13 @@ class MobilePlatformPlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
     override fun onNewIntent(intent: Intent): Boolean = receiveIntent(intent)
 
     private fun receiveIntent(intent: Intent?): Boolean {
+        if (intent != null && context.packageName == "anissia.android") {
+            val host = activityBinding?.activity as? NativeNotificationHost
+            val url = host?.notificationLink(intent) ?: return false
+            if (listenerReady) channel?.invokeMethod("link", mapOf("url" to url))
+            else pendingLink = url
+            return true
+        }
         if (context.packageName != SCHEDULE_PACKAGE || intent?.action != Intent.ACTION_VIEW) {
             return false
         }
@@ -89,8 +96,14 @@ class MobilePlatformPlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                 result.success(initial)
             }
             "openBrowser" -> result.success(openBrowser(call.argument<String>("url")))
+            "canOpenSchedule" -> result.success(canOpenSchedule(call.argument<String>("url")))
             "openSchedule" -> result.success(openSchedule(call.argument<String>("url")))
             "openExternal" -> result.success(openExternal(call.argument<String>("url")))
+            "notifications" -> {
+                val host = activityBinding?.activity as? NativeNotificationHost
+                if (host == null || call.arguments !is Map<*, *>) result.notImplemented()
+                else host.handleNotificationRequest(call.arguments as Map<*, *>, result)
+            }
             "exitApp" -> {
                 result.success(null)
                 activityBinding?.activity?.finish()
@@ -99,16 +112,27 @@ class MobilePlatformPlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun canOpenSchedule(raw: String?): Boolean {
+        if (context.packageName == SCHEDULE_PACKAGE) return false
+        val url = scheduleUri(raw) ?: return false
+        val manager = context.packageManager
+        return manager.resolveActivity(scheduleIntent(url), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.exported == true ||
+            manager.getLaunchIntentForPackage(SCHEDULE_PACKAGE) != null
+    }
+
+    private fun scheduleIntent(url: Uri) = Intent(Intent.ACTION_VIEW, url)
+        .addCategory(Intent.CATEGORY_BROWSABLE)
+        .setPackage(SCHEDULE_PACKAGE)
+
     private fun openSchedule(raw: String?): Boolean {
         if (context.packageName == SCHEDULE_PACKAGE) return false
         val url = scheduleUri(raw) ?: return false
-        if (launch(
-            Intent(Intent.ACTION_VIEW, url)
-                .addCategory(Intent.CATEGORY_BROWSABLE)
-                .setPackage(SCHEDULE_PACKAGE)
-        )) return true
+        if (launch(scheduleIntent(url))) return true
         val launcher = context.packageManager.getLaunchIntentForPackage(SCHEDULE_PACKAGE)
             ?: return false
+        launcher.action = Intent.ACTION_VIEW
         launcher.data = url
         return launch(launcher)
     }

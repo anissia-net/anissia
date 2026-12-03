@@ -2,7 +2,6 @@ import type {PasteUrlHandler} from 'nabi-note';
 
 type LinkTarget = {kind: 'anime' | 'notice' | 'inquiry'; id: string};
 
-/** Only public detail routes; old query-string links are still shared in posts. */
 export function noteLinkTarget(url: URL): LinkTarget | undefined {
   if (url.searchParams.has('wikiRevision') || url.searchParams.has('type')) return;
   const match = /^\/(anime|notice|inquiry)(?:\/([1-9]\d*))?$/.exec(url.pathname);
@@ -36,7 +35,6 @@ export function createNoteLinkResolver(options: {
     cache.set(key, entry);
     entry.promise = (async () => {
       try {
-        // No page HTML, authentication preflight or global loading/error UI for optional labels.
         const response = await fetcher(`${options.api}/link/title?kind=${target.kind}&id=${target.id}`, {
           signal: controller.signal, credentials: 'omit', cache: 'no-store',
         });

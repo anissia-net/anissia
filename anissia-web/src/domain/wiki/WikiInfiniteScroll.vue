@@ -15,7 +15,6 @@ const observer = new IntersectionObserver(entries => {
   }
 }, {rootMargin: '0px 0px 240px 0px'});
 
-// Reobserve after each page renders so short lists also fill the viewport.
 watch([sentinel, () => props.enabled], ([element, enabled]) => {
   observer.disconnect();
   if (element && enabled) observer.observe(element);

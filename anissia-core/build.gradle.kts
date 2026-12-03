@@ -29,22 +29,20 @@ idea {
 extra["jooq.version"] = "3.21.6"
 
 dependencies {
-	// persistence
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-jooq")
 
-	// DB connector
 	runtimeOnly("org.mariadb.jdbc:mariadb-java-client")
 
-	// elasticsearch
 	implementation("org.elasticsearch.client:elasticsearch-rest-client:9.4.3")
+	implementation("org.springframework.ai:spring-ai-model:2.0.2")
+	implementation("com.microsoft.onnxruntime:onnxruntime:1.24.3")
+	implementation("ai.djl.huggingface:tokenizers:0.36.0")
 
-	// lib
 	implementation("me.saro:kit:0.2.3")
     implementation("me.saro:dat:4.6.1")
 	implementation("tools.jackson.module:jackson-module-kotlin")
 
-	// Web Push 암호화/VAPID만 사용한다. HTTP 전송은 timeout을 둔 JDK HttpClient로 처리한다.
 	implementation("nl.martijndwars:web-push:5.1.2") {
 		exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
 		exclude(group = "org.apache.httpcomponents", module = "httpasyncclient")
@@ -53,12 +51,11 @@ dependencies {
 	}
 	implementation("org.bouncycastle:bcprov-jdk18on:1.86")
 	implementation("org.bitbucket.b_c:jose4j:0.9.6")
+	implementation("com.google.firebase:firebase-admin:9.12.0")
 
-	// logger
 	implementation("org.slf4j:slf4j-api")
 	implementation("ch.qos.logback:logback-classic")
 
-	// spring
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -66,10 +63,8 @@ dependencies {
 	implementation("com.github.ben-manes.caffeine:caffeine")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 
-	// test
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.springframework.security:spring-security-test")
-	// 기존 비밀번호 해시(jbcrypt)가 계속 검증되는지 확인하는 용도. 런타임에는 포함하지 않는다.
 	testImplementation("org.mindrot:jbcrypt:0.4")
 }
 

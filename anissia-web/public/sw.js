@@ -1,6 +1,17 @@
-// Notification-only service worker. Intentionally no fetch handler or cache.
+try { importScripts('/static-assets.js'); } catch (_) { self.AnissiaStaticAssets = []; }
+importScripts('/static-cache.js');
+const staticCache = self.AnissiaStaticCache.createRuntime();
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  await staticCache.activate().catch(() => {});
+  await self.clients.claim();
+  await staticCache.warm();
+})()));
+self.addEventListener('fetch', event => {
+  if (self.AnissiaStaticCache.classify(event.request, self.location.origin)) {
+    event.respondWith(staticCache.handle(event.request, promise => event.waitUntil(promise)));
+  }
+});
 
 function readBinding() {
   return new Promise(resolve => {
@@ -29,18 +40,16 @@ function targetUrl(value) {
         return `${self.location.origin}/anime/${animeNo}`;
       }
     }
-  } catch (_) { /* Invalid payloads open the notifications page. */ }
+  } catch (_) {  }
   return `${self.location.origin}/notifications`;
 }
 
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
     let payload = {};
-    try { payload = event.data?.json() || {}; } catch (_) { /* Use a generic notice. */ }
+    try { payload = event.data?.json() || {}; } catch (_) {  }
     const binding = await readBinding();
     const allowed = typeof payload.clientId === 'string' && binding?.clientId === payload.clientId;
-    // A push already in flight may arrive after logout/account switching.
-    // Never show the previous account's titles, but still honor userVisibleOnly.
     await self.registration.showNotification(allowed && typeof payload.title === 'string' ? payload.title.slice(0, 200) : '애니시아', {
       body: allowed && typeof payload.body === 'string' ? payload.body.slice(0, 500) : '알림 설정이 변경되었습니다. 사이트에서 설정을 확인해 주세요.',
       icon: '/favicon.png',

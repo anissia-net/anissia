@@ -161,7 +161,6 @@ function isNotAdmin() {
 function imageLoadError(e: Event) {
   if (((e.target || {}) as HTMLElement).tagName == 'IMG') {
     const img = e.target as HTMLImageElement;
-    // 편집기 안에서는 손대지 않는다
     if (!img.onerror && !img.closest('.nabi')) {
       img.src = image_error;
       img.title = '이미지를 찾을 수 없습니다.';
@@ -233,7 +232,6 @@ onUnmounted(() => {
   box-shadow: var(--as-shadow-3);
 }
 
-/* 테두리는 스크롤하지 않는 프레임에 두고, 내용과 스크롤바만 안쪽에서 움직인다. */
 .as-menu-scroll {
   container: header-menu / inline-size;
   max-height: inherit;

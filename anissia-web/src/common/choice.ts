@@ -46,7 +46,6 @@ function scheduleUpdate(el: HTMLElement) {
   });
 }
 
-/** 한 칸만 고르는 단추 묶음(`.is-on`)에 미끄러지는 선택 판을 깐다. */
 export const vChoice: Directive<HTMLElement> = {
   mounted(el) {
     el.classList.add('as-choice');

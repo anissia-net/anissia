@@ -19,7 +19,6 @@ interface AnimeNotificationRepository : JpaRepository<AnimeNotification, AnimeNo
 
     fun findAllByAnimeNoAndNotifyTrue(animeNo: Long): List<AnimeNotification>
 
-    // 같은 계정의 동시 등록/삭제를 직렬화해 200개 한도와 멱등 등록을 보장한다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Account a WHERE a.an = :an")
     fun lockAccount(an: Long): Account?

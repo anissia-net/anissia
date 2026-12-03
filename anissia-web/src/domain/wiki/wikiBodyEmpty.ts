@@ -1,7 +1,5 @@
 import type {WikiBody} from './wikiRemote';
 
-// Only known text/formatting containers can be blank. Media, templates and future
-// block types must keep their document visible even when they have no text.
 const textWings = new Set(['p', 'br', 'tf', 'fs', 'tc', 'hl', 'b', 'i', 'u', 's', 'sup', 'sub', 'a',
   'ul', 'li', 'ol', 'oli', 'tl', 'tli', 'quote', 'float', 'details', 'summary', 'code', 'tr', 'td']);
 

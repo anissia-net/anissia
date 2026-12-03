@@ -21,11 +21,3 @@ class Store(
     var data: String = "",
 )
 
-/*
-CREATE TABLE `store` (
-  `code` varchar(64) NOT NULL,
-  `cv` varchar(128) DEFAULT NULL,
-  `data` longtext DEFAULT NULL,
-  PRIMARY KEY (`code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
- */

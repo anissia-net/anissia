@@ -18,7 +18,6 @@ import java.io.Serializable
 import java.time.OffsetDateTime
 
 @Entity
-// 기존 데이터와 외래 키를 유지하기 위해 물리 테이블 이름은 바꾸지 않는다.
 @Table(
     name = "anime_favorite",
     indexes = [Index(name = "anime_favorite_idx__anime_notify", columnList = "anime_no,notify,an")],

@@ -6,12 +6,16 @@ String mobileBridgeScript({
   required MobileAppKind app,
   required Uri origin,
   required String colorMode,
+  bool nativeNotifications = false,
+  String? notificationNonce,
 }) {
   final config = jsonEncode({
     'version': 1,
     'app': app.name,
     'origin': origin.origin,
     'colorMode': colorMode,
+    'nativeNotifications': nativeNotifications && app == MobileAppKind.anissia,
+    'notificationNonce': ?notificationNonce,
   });
   return '''
 (() => {
@@ -40,7 +44,7 @@ String mobileBridgeScript({
         url.searchParams.getAll('_anissia_browser').includes('1')) return true;
     return config.app === 'schedule'
       ? !['/schedule/2026', '/schedule/2015'].includes(path)
-      : path === '/schedule' || path.startsWith('/schedule/');
+      : path.startsWith('/schedule/');
   };
   const delegate = input => {
     let url;

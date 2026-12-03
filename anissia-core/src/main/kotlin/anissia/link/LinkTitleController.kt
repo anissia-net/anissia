@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController
 
 data class LinkTitle(val title: String?)
 
-/** Public detail labels only. Each lookup selects one column, without loading a document or its relations. */
 @RestController
 @RequestMapping("/link")
 class LinkTitleController(private val anime: AnimeRepository, private val topics: BoardTopicRepository) {

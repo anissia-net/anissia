@@ -16,7 +16,6 @@ class PushDispatcher(private val outbox: CaptionPushOutbox, private val sender: 
     @PostConstruct
     fun start() {
         if (!sender.enabled) return
-        // 느린 푸시 서비스가 기존 편성표/집계 Spring 스케줄러를 막지 않도록 전용 실행기를 사용한다.
         executor = Executors.newSingleThreadScheduledExecutor { runnable ->
             Thread(runnable, "caption-push-dispatcher").apply { isDaemon = true }
         }.also { it.scheduleWithFixedDelay(::dispatch, 10, 15, TimeUnit.SECONDS) }
@@ -53,7 +52,6 @@ class PushDispatcher(private val outbox: CaptionPushOutbox, private val sender: 
                     return
                 } catch (_: Exception) {
                     outbox.retry(delivery)
-                    // 네트워크 예외의 메시지/stack trace에는 비밀 endpoint가 포함될 수 있다.
                     log.warn("Web Push 발송 실패: delivery={} (재시도 대상)", id)
                 }
             }

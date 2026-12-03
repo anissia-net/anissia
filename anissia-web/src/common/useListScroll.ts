@@ -1,7 +1,6 @@
 import {onActivated, onDeactivated, onMounted, onUnmounted} from 'vue';
 import {ScrollLoader} from 'raon';
 
-/** Keep cached lists idle until their DOM and the router's scroll position are restored. */
 export function useListScroll(loadNext: () => void) {
   let active = false;
   let next = false;

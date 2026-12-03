@@ -14,7 +14,7 @@ enum class SearchKind(val key: String, val table: String, val idColumn: String) 
     val alias: String get() = "anissia_search_$key"
 }
 
-data class ContentSearchResult(val ids: List<String>, val total: Long)
+data class ContentSearchResult(val ids: List<String>, val total: Long, val firstHitMatchesTitle: Boolean = false)
 
 internal data class SearchTerms(val words: List<String>, val genres: List<String>, val translators: List<String>, val ended: Boolean)
 
@@ -35,7 +35,7 @@ class ContentSearchRepository(private val client: SearchClient) {
 
     fun search(kind: SearchKind, query: String, page: Int, size: Int, filters: Map<String, Any> = emptyMap()): ContentSearchResult {
         val result = execute(kind, kind.alias, query, page, size, filters, withDetails = false)
-        return ContentSearchResult(result.hits.map { it.id }, result.total)
+        return ContentSearchResult(result.hits.map { it.id }, result.total, result.firstHitMatchesTitle)
     }
 
     internal fun inspect(kind: SearchKind, target: String, query: String): SearchInspection {
@@ -44,7 +44,9 @@ class ContentSearchRepository(private val client: SearchClient) {
         return SearchInspection(requireNotNull(result.analysis), result.hits, result.total)
     }
 
-    private data class Result(val hits: List<DictionaryHit>, val total: Long, val analysis: DictionaryTokens?)
+    private data class Result(
+        val hits: List<DictionaryHit>, val total: Long, val analysis: DictionaryTokens?, val firstHitMatchesTitle: Boolean,
+    )
 
     private fun execute(kind: SearchKind, target: String, query: String, page: Int, size: Int, filters: Map<String, Any>, withDetails: Boolean): Result {
         require(query.length <= 300 && page >= 0 && size in 1..100 && (page.toLong() + 1) * size <= 10_000) {
@@ -88,11 +90,14 @@ class ContentSearchRepository(private val client: SearchClient) {
             throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "검색을 완료하지 못했습니다. 다시 시도해 주세요.")
         }
         val hits = result.path("hits")
-        val found = Result(hits.path("hits").toList().map {
+        val hitNodes = hits.path("hits").toList()
+        val firstHitMatchesTitle = hitNodes.firstOrNull()?.path("matched_queries")?.toList().orEmpty()
+            .any { it.asString("").startsWith(ANIME_TITLE_MATCH_PREFIX) }
+        val found = Result(hitNodes.map {
             val id = it.path("_id").asString()
             val source = it.path("_source")
             DictionaryHit(id, source.path("title").asString("").ifBlank { source.path("originalTitle").asString(id) })
-        }, hits.path("total").path("value").asLong(), analyzed?.analysis)
+        }, hits.path("total").path("value").asLong(), analyzed?.analysis, firstHitMatchesTitle)
         log.info("search type={} query={} results={}", kind.key, Json.write(query), found.total)
         return found
     }
@@ -108,20 +113,25 @@ class ContentSearchRepository(private val client: SearchClient) {
         }
         val literalText = partialWords.joinToString(" ")
         val prioritizeLiteral = kind == SearchKind.ANIME && partialWords.isNotEmpty()
-        // A single literal word is already handled by the fixed-score title group.
         val partial = if (partialWords.isNotEmpty() && !(prioritizeLiteral && partialWords.size == 1))
             mapOf("bool" to mapOf("must" to partialWords.map(::titleContains))) else null
         val titleMatch = combined(listOf("title^8", "originalTitle^6"))
         val phrase = either(titles.map { mapOf("match_phrase" to mapOf(it to mapOf("query" to text))) })
         val analyzedMatch = combined(listOf("title^8", "originalTitle^6", "info^3", "body", "comments"))
         val all = if (partial != null) either(listOf(analyzedMatch, partial)) else analyzedMatch
+        fun titleTier(filter: Map<String, Any>, weight: Int, name: String): Map<String, Any> {
+            val namedFilter = if (kind == SearchKind.ANIME) mapOf(
+                "bool" to mapOf("filter" to filter, "_name" to ANIME_TITLE_MATCH_PREFIX + name),
+            ) else filter
+            return mapOf("filter" to namedFilter, "weight" to weight)
+        }
         val tiers = mutableListOf<Map<String, Any>>(
-            mapOf("filter" to phrase, "weight" to 400),
-            mapOf("filter" to titleMatch, "weight" to 300),
+            titleTier(phrase, 400, "phrase"),
+            titleTier(titleMatch, 300, "words"),
         )
         if (partialWords.isNotEmpty() && !prioritizeLiteral)
             tiers.add(mapOf("filter" to either(titles.map { mapOf("term" to mapOf("$it.partial" to literalText)) }), "weight" to 500))
-        if (partial != null) tiers.add(mapOf("filter" to partial, "weight" to 250))
+        if (partial != null) tiers.add(titleTier(partial, 250, "parts"))
         if (kind == SearchKind.ANIME) tiers.add(mapOf("filter" to combined(listOf("title", "originalTitle", "info")), "weight" to 200))
         tiers.add(mapOf("filter" to mapOf("match_all" to emptyMap<String, Any>()), "weight" to 100))
         val relevance = mapOf("function_score" to mapOf(
@@ -129,8 +139,9 @@ class ContentSearchRepository(private val client: SearchClient) {
             "functions" to tiers, "score_mode" to "max", "boost_mode" to "sum",
         ))
         if (!prioritizeLiteral) return relevance
-        // All literal title hits tie above the relevance tiers (maximum 500 plus a fraction).
-        val literal = mapOf("constant_score" to mapOf("filter" to titleContains(literalText), "boost" to 1000))
+        val literal = mapOf("constant_score" to mapOf(
+            "filter" to titleContains(literalText), "boost" to 1000, "_name" to ANIME_TITLE_MATCH_PREFIX + "literal",
+        ))
         return mapOf("dis_max" to mapOf("queries" to listOf(literal, relevance), "tie_breaker" to 0))
     }
 
@@ -169,6 +180,7 @@ class ContentSearchRepository(private val client: SearchClient) {
     }
 
     companion object {
+        private const val ANIME_TITLE_MATCH_PREFIX = "anime_title_"
         val MAPPING: String = requireNotNull(ContentSearchRepository::class.java.getResource("/elasticsearch/search-index.json")).readText()
     }
 }

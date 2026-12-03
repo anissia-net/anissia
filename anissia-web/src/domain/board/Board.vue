@@ -48,7 +48,6 @@ const boardInfo = ref(new BoardInfo());
 const list = ref(PageData.empty<Topic>().notLoaded());
 const user = computed(() => sessionStore().user);
 const route = useRoute(), router = useRouter();
-// Each full URL has its own cached list; hidden entries must keep their own search.
 const submittedQuery = typeof route.query.q === 'string' ? route.query.q.trim() : '';
 const query = ref(submittedQuery), error = ref(''), loading = ref(false), composing = ref(false);
 let page = 0, active = true, generation = 0;

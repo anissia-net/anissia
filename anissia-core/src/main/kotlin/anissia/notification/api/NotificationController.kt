@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-// 이전 클라이언트도 기존 저장 데이터를 계속 사용할 수 있도록 이전 API 경로를 유지한다.
 @RequestMapping("/notification", "/favorite")
 class NotificationController(private val notificationService: NotificationService) {
 

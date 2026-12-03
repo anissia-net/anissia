@@ -1,4 +1,3 @@
-# Build outputs and dependency caches, including nested packages
 build/
 dist/
 dist-ssr/
@@ -9,7 +8,6 @@ node_modules/
 .dart_tool/
 *.tsbuildinfo
 
-### IntelliJ IDEA ###
 .idea
 *.iws
 *.iml
@@ -37,7 +35,6 @@ llms/
 .github/prompts/
 /docs/sql/
 
-# Local database snapshots, runtime configuration and logs
 /.local/
 
 .DS_Store

@@ -9,6 +9,13 @@ class PushProperties(
     val vapidPublicKey: String = "",
     val vapidPrivateKey: String = "",
     val vapidSubject: String = "",
+    val native: NativePushProperties = NativePushProperties(),
+)
+
+class NativePushProperties(
+    val enabled: Boolean = false,
+    val projectId: String = "",
+    val serviceAccountFile: String = "",
 )
 
 @Configuration(proxyBeanMethods = false)

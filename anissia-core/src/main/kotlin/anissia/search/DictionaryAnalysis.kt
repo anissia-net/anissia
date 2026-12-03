@@ -61,7 +61,6 @@ object DictionaryAnalysis {
             val chain = mutableListOf("nori_part_of_speech", "nori_readingform", "lowercase")
             var tokenizerName = "korean"
             if (synonyms.isNotEmpty()) {
-                // Synonym rules require one path through a compound. Indexing still keeps both paths.
                 tokenizerName = "korean_synonyms"
                 tokenizer.set(tokenizerName, korean.deepCopy().put("decompound_mode", "discard"))
                 filters.set("dictionary_synonyms", Json.mapper.valueToTree(mapOf("type" to "synonym_graph", "lenient" to false, "synonyms" to synonyms)))
@@ -81,7 +80,6 @@ object DictionaryAnalysis {
 
 internal data class DictionaryIndex(val name: String, val analyzer: String, val corrections: Map<String, String>, val stopwords: Set<String>) {
     private val maxWords = corrections.keys.maxOfOrNull { term -> term.count { it == ' ' } + 1 } ?: 0
-    // Match whole words and phrases once, preferring the longest matching correction.
     fun correct(text: String): String {
         if (corrections.isEmpty() || text.isBlank()) return text
         val words = folded(text).split(' ')
@@ -117,7 +115,6 @@ internal class SearchAnalyzer(private val client: SearchClient) {
     private val versions = Caffeine.newBuilder().maximumSize(32).build<String, DictionaryIndex>()
 
     fun resolve(target: String): DictionaryIndex {
-        // Resolve the alias on each request. Cache rules only by immutable physical generation.
         val resolution = request("GET", "/$target/_mapping?filter_path=*.mappings.dynamic,*.mappings._meta.anissia_query.analyzer")
         val resolved = resolution.properties().singleOrNull()?.takeIf { it.value.has("mappings") } ?: throw unavailable()
         val analyzerName = resolved.value.path("mappings").path("_meta").path("anissia_query").path("analyzer").asString("")
@@ -144,8 +141,6 @@ internal class SearchAnalyzer(private val client: SearchClient) {
         val stopTokens = if (index.stopwords.isEmpty()) emptyList() else
             (raw.toList() + stages[stages.lastIndex - 1].path("tokens").toList()).filter { folded(it.path("token").asString()) in index.stopwords }
 
-        // A whole removed word can be omitted from the keyword path. When Nori removes
-        // only part of a word, the analyzed query alone can represent the remaining text.
         fun overlaps(token: tools.jackson.databind.JsonNode, word: MatchResult) =
             token.path("start_offset").asInt() <= word.range.last && token.path("end_offset").asInt() > word.range.first
         val partialWords = mutableListOf<String>()

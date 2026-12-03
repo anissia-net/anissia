@@ -6,6 +6,7 @@ import anissia.activepanel.api.dto.ActivePanelCommandRequest
 import anissia.anime.service.AnimeCaptionService
 import anissia.search.SearchIndexService
 import anissia.search.SearchKind
+import anissia.search.semantic.SemanticWikiWorker
 import anissia.security.Actor
 import anissia.support.ApiResponse
 import anissia.support.logger
@@ -19,6 +20,7 @@ class ActivePanelCommandService(
     private val searchIndexService: SearchIndexService,
     private val animeCaptionService: AnimeCaptionService,
     private val activePanelLogService: ActivePanelLogService,
+    private val semanticWikiWorker: SemanticWikiWorker? = null,
 ) {
     private val log = logger<ActivePanelCommandService>()
 
@@ -103,6 +105,9 @@ class ActivePanelCommandService(
             val counts = searchIndexService.rebuild(drop) { kind, count ->
                 val name = when (kind) { SearchKind.ANIME -> "애니·위키"; SearchKind.BOARD -> "게시판"; SearchKind.TEMPLATE -> "템플릿"; SearchKind.IMAGE -> "이미지" }
                 activePanelLogService.addSearchProgress("검색엔진 $action 진행: $name ${count}건 색인 완료.", actor)
+            }
+            semanticWikiWorker?.requestRebuild(forceEmbedding = drop)?.let { works ->
+                activePanelLogService.addSearchProgress("위키 의미 검색 재색인 ${works}작품을 등록했습니다. 진행 상황은 운영기록에 표시됩니다.", actor)
             }
             val seconds = (System.nanoTime() - started) / 1_000_000_000
             activePanelLogService.addSearchProgress("검색엔진 $action 완료 (${seconds}초): 애니 ${counts["anime"]}, 게시판 ${counts["board"]}, 템플릿 ${counts["template"]}, 이미지 ${counts["image"]}건. 대기 중 변경은 이어서 반영됩니다.", actor)

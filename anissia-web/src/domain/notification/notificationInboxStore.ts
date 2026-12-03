@@ -21,7 +21,6 @@ interface NotificationInbox {
 
 const api = import.meta.env.VITE_API_PATH;
 
-// Inbox polling must not show the application's full-page loading/error overlay.
 async function inboxRequest<T>(path: string, method: 'GET' | 'PUT', dat: string): Promise<T | null> {
   const response = await fetch(`${api}/notification/inbox${path}`, {
     method,
@@ -97,7 +96,6 @@ export const notificationInboxStore = defineStore('notificationInbox', () => {
     try {
       await inboxRequest(`/${id}/read`, 'PUT', dat);
       if (!isCurrentOwner(account)) return false;
-      // A list request started before this write must not restore the unread state.
       revision++;
       request = null;
       loading.value = false;
